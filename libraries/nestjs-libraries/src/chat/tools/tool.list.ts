@@ -20,10 +20,13 @@ import { PostSettingsTool } from '@gitroom/nestjs-libraries/chat/tools/post.sett
 import { ResetPostToDraftTool } from '@gitroom/nestjs-libraries/chat/tools/reset.post.to.draft.tool';
 import { UpdatePostTool } from '@gitroom/nestjs-libraries/chat/tools/update.post.tool';
 import { DeletePostTool } from '@gitroom/nestjs-libraries/chat/tools/delete.post.tool';
+import { PostAttachmentsTool } from '@gitroom/nestjs-libraries/chat/tools/post.attachments.tool';
 import { ListMediaTool } from '@gitroom/nestjs-libraries/chat/tools/list.media.tool';
 import { ListMediaCategoriesTool } from '@gitroom/nestjs-libraries/chat/tools/list.media.categories.tool';
 import { UpdateMediaMetadataTool } from '@gitroom/nestjs-libraries/chat/tools/update.media.metadata.tool';
 import { AnalyzeMediaTechnicalTool } from '@gitroom/nestjs-libraries/chat/tools/analyze.media.technical.tool';
+import { IntegrationAnalyticsTool } from '@gitroom/nestjs-libraries/chat/tools/integration.analytics.tool';
+import { PostAnalyticsTool } from '@gitroom/nestjs-libraries/chat/tools/post.analytics.tool';
 import { UploadWidgetTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.tool';
 import { UploadWidgetTicketTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.ticket.tool';
 import { UploadWidgetStatusTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.status.tool';
@@ -40,10 +43,13 @@ export const toolList = [
   ResetPostToDraftTool,
   UpdatePostTool,
   DeletePostTool,
+  PostAttachmentsTool,
   ListMediaTool,
   ListMediaCategoriesTool,
   UpdateMediaMetadataTool,
   AnalyzeMediaTechnicalTool,
+  IntegrationAnalyticsTool,
+  PostAnalyticsTool,
   GenerateVideoOptionsTool,
   VideoFunctionTool,
   GenerateVideoTool,

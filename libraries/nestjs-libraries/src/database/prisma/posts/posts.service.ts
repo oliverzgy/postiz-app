@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
 import { CreatePostDto } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
+import { MediaDto } from '@gitroom/nestjs-libraries/dtos/media/media.dto';
 import dayjs from 'dayjs';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
@@ -1431,6 +1432,69 @@ export class PostsService {
       creationMethod,
       // Keep the group stable: a client may have the calendar open while the
       // settings are updated out of band, and the calendar links posts by group.
+      true
+    );
+
+    if (!output) {
+      throw new BadRequestException('Failed to update the post');
+    }
+
+    return {
+      postId: output.postId,
+      publishDate: date,
+    };
+  }
+
+  // Replace the main post's media. Drafts only, matching the other MCP edits:
+  // a scheduled post is reset to draft first so the publish workflow stops.
+  async updatePostAttachments(
+    orgId: string,
+    postId: string,
+    attachments: MediaDto[],
+    creationMethod: CreationMethod
+  ): Promise<{ postId: string; publishDate: string }> {
+    const { root, ordered } = await this.requireDraftRoot(orgId, postId);
+    const integration = (root as any).integration;
+    const mergedSettings = {
+      ...this.parsePostSettings(root.settings),
+      __type: integration.providerIdentifier,
+    };
+    const value = ordered.map((p) => ({
+      id: p.id,
+      content: p.content,
+      delay: p.delay || 0,
+      image: p.id === root.id ? attachments : this.parsePostImages(p.image),
+    }));
+
+    await this.assertUnpublishedContentValid(
+      orgId,
+      root,
+      integration,
+      mergedSettings,
+      value
+    );
+
+    const date = dayjs.utc(root.publishDate).format('YYYY-MM-DDTHH:mm:ss');
+    const [output] = await this.createPost(
+      orgId,
+      {
+        date,
+        type: 'update',
+        shortLink: false,
+        tags: ((root as any).tags || []).map((t: any) => ({
+          value: t.tag.name,
+          label: t.tag.name,
+        })),
+        posts: [
+          {
+            integration,
+            group: root.group,
+            settings: mergedSettings,
+            value,
+          },
+        ],
+      } as any,
+      creationMethod,
       true
     );
 

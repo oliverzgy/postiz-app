@@ -74,14 +74,15 @@ export class LoadToolsService {
         - Schedule posts into the future, or now, adding texts, images and videos
         - List the posts scheduled between two dates (postsListTool)
         - Reset a scheduled or failed unpublished post to draft (resetPostToDraftTool) before editing or deleting it
-        - Update content, date, attachments or settings of a DRAFT post (updatePostTool, postSettingsTool)
+        - Update content, date, attachments or settings of a DRAFT post (updatePostTool, postSettingsTool, postAttachmentsTool)
         - Delete a DRAFT post (deletePostTool) — never a published or still-scheduled one
         - List Media Library items and enrich their metadata (listMediaTool, listMediaCategoriesTool, updateMediaMetadataTool)
         - Run technical media analysis / backfill contentHash (analyzeMediaTechnicalTool)
+        - Show the analytics of a channel (integrationAnalyticsTool) or of a published post (postAnalyticsTool)
         - Generate pictures for posts
         - Generate videos for posts
         - Generate text for posts
-        - Show global analytics about socials
+        - Show the analytics of a channel (integrationAnalyticsTool) or of a published post (postAnalyticsTool)
         - List integrations (channels)
         - Give the user a link to connect a new channel (integrationConnectTool)
         - List groups (customers) and filter the channels by a group
@@ -105,11 +106,13 @@ export class LoadToolsService {
       - To find or inspect existing posts, use postsListTool with a UTC start and end date - it returns every post scheduled in that window. To cover "all my upcoming posts", pass a wide window starting now.
       - To enrich Media Library metadata (title, description, keywords, tags, status, license, etc.), first find the item with listMediaTool (by id, search, or filters), resolve categoryId with listMediaCategoriesTool when needed, then call updateMediaMetadataTool with only the fields to change. Confirm editorial changes with the user when values are ambiguous.
       - Use analyzeMediaTechnicalTool to fill width/height/duration/mime/contentHash; it does not invent editorial copy.
-      - To change or delete a scheduled (QUEUE) or failed (ERROR) post, first confirm with the user, then resetPostToDraftTool (this unschedules it), then updatePostTool / postSettingsTool / deletePostTool. Already-DRAFT posts can skip the reset.
+      - To change or delete a scheduled (QUEUE) or failed (ERROR) post, first confirm with the user, then resetPostToDraftTool (this unschedules it), then updatePostTool / postSettingsTool / postAttachmentsTool / deletePostTool. Already-DRAFT posts can skip the reset.
+      - postSettingsTool changes only the provider settings. postAttachmentsTool replaces the main post's media and leaves the content, settings, and date unchanged. An empty attachment list removes them all.
       - To delete a draft, use deletePostTool with the root post id after confirming. It removes the whole group.
       - Published posts (state PUBLISHED) and QUEUE posts whose publish time already passed cannot be reset, modified, or deleted through these tools. If the user asks, refuse and tell them to use the Postiz calendar if they still want to change live history.
       - Never open the "modal with populated content" to edit an existing post - that modal only CREATES a new post, so using it to edit would duplicate the post. It is only for brand new posts.
       - Never use schedulePostTool to "edit" an existing post — that creates a duplicate. Use updatePostTool instead.
+      - To show the analytics of a channel, use integrationAnalyticsTool with the channel's id. To show the analytics of a published post, first find it with postsListTool, then use postAnalyticsTool with the post's id. The metrics differ per platform, an empty result means there is no data to show.
       - Between tools, we will reference things like: [output:name] and [input:name] to set the information right.
       - When outputting a date for the user, make sure it's human readable with time
       - The content of the post, HTML, Each line must be wrapped in <p> here is the possible tags: h1, h2, h3, u, strong, li, ul, p (you can\'t have u and strong together), don't use a "code" box
@@ -121,7 +124,7 @@ export class LoadToolsService {
       )}
 `;
       },
-      model: openai('gpt-5.2'),
+      model: openai('gpt-6.2-sol'),
       tools,
       memory: new Memory({
         storage: pStore,
