@@ -19,6 +19,7 @@ import {
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
 import { groupBy, shuffle, uniqBy } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import { CreateGeneratedPostsDto } from '@gitroom/nestjs-libraries/dtos/generator/create.generated.posts.dto';
@@ -399,6 +400,75 @@ export class PostsService {
     return [];
   }
 
+  // The channel's latest published posts of the period with each one's
+  // metrics, for the analytics page. Loaded one after another, so a token
+  // refresh made by the first post is reused by the next ones instead of
+  // racing it; each post's metrics are cached like the statistics modal's.
+  async getChannelPostsAnalytics(
+    orgId: string,
+    integrationId: string,
+    date: number
+  ) {
+    const days = date > 0 ? date : 7;
+
+    const integration = await this._integrationService.getIntegrationById(
+      orgId,
+      integrationId
+    );
+    if (
+      !integration ||
+      integration.deletedAt ||
+      integration.disabled ||
+      integration.refreshNeeded ||
+      !this._integrationManager.getSocialIntegration(
+        integration.providerIdentifier
+      )?.postAnalytics
+    ) {
+      return [];
+    }
+
+    const posts = await this._postRepository.getPublishedPostsByIntegration(
+      orgId,
+      integrationId,
+      dayjs().subtract(days, 'day').toDate(),
+      10
+    );
+
+    const list = [];
+    for (const post of posts) {
+      const analytics = await this.checkPostAnalytics(orgId, post.id, days);
+
+      let media: { path?: string; thumbnail?: string } | undefined;
+      try {
+        media = JSON.parse(post.image || '[]')?.[0];
+      } catch (err) {
+        media = undefined;
+      }
+
+      list.push({
+        id: post.id,
+        content: Array.from(
+          stripHtmlValidation('normal', post.content || '', true)
+        )
+          .slice(0, 200)
+          .join(''),
+        image: media?.thumbnail || media?.path || '',
+        publishDate: post.publishDate,
+        releaseURL: post.releaseURL,
+        analytics: Array.isArray(analytics)
+          ? analytics.map((metric) => ({
+              label: metric.label,
+              total: metric.total ?? String(metric.data?.[0]?.total ?? ''),
+              ...(metric.average ? { average: true } : {}),
+              ...(metric.ratio ? { ratio: true } : {}),
+            }))
+          : [],
+      });
+    }
+
+    return list;
+  }
+
   async getStatistics(orgId: string, id: string) {
     const getPost = await this.getPostsRecursively(id, true, orgId, true);
     const content = getPost.map((p) => p.content);
@@ -506,6 +576,10 @@ export class PostsService {
     return minifyPostsList(
       await this._postRepository.getPostsList(orgId, query)
     );
+  }
+
+  searchPosts(orgId: string, query: SearchPostsDto) {
+    return this._postRepository.searchPosts(orgId, query);
   }
 
   async updateMedia(id: string, imagesList: any[], convertToJPEG = false) {
